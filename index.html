@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>آزمون طراحی سایت</title>
+<style>
+:root{--bg:#fbf5e6;--card:#fffdf6;--ink:#3b3226;--acc:#b5651d;--line:#e6d9bd;--ok:#2e7d32}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,"Segoe UI",sans-serif;line-height:1.9;direction:rtl;text-align:right}
+.wrap{max-width:760px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+h1,h2{margin:0 0 10px;color:var(--acc)}
+label.f{display:block;margin:10px 0 4px}
+input[type=text],input[type=password]{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;direction:rtl}
+button{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:10px 20px;font:inherit;cursor:pointer;margin-top:12px}
+button.g{background:#8a7a5c}
+.top{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:2px solid var(--acc);padding:8px 16px;display:flex;justify-content:space-between;align-items:center}
+.q{margin-bottom:14px}
+.q p{margin:0 0 6px;font-weight:bold}
+.opt{display:block;padding:6px 10px;margin:4px 0;border:1px solid var(--line);border-radius:8px;cursor:pointer;background:#fff}
+.opt:hover{background:#fdf0d5}
+code{direction:ltr;unicode-bidi:isolate;display:inline-block;background:#f3e8cc;padding:0 6px;border-radius:4px;font-family:Consolas,monospace;text-align:left}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border:1px solid var(--line);padding:6px;text-align:center}
+th{background:#f3e8cc}
+.big{font-size:42px;color:var(--ok);text-align:center;margin:8px 0}
+.hide{display:none}
+.small{font-size:13px;color:#7a6a4d}
+</style>
+</head>
+<body>
+<div id="jserr" style="display:none;background:#fde0e0;color:#900;padding:8px;direction:ltr;font-size:12px"></div>
+<div class="wrap">
+
+<div id="s-start" class="card">
+<h1>آزمون طراحی سایت (HTML و CSS)</h1>
+<p class="small">۲۰ سؤال تصادفی — نمره از ۱۰ — زمان ۲۰ دقیقه</p>
+<label class="f">نام و نام خانوادگی</label><input type="text" id="name">
+<label class="f">کلاس</label><input type="text" id="cls">
+<button onclick="start()">شروع آزمون</button>
+<button class="g" onclick="teacher()">پنل معلم</button>
+<p id="err" style="color:#b00020"></p>
+</div>
+
+<div id="s-quiz" class="hide">
+<div class="top"><b id="who"></b><b id="timer"></b></div>
+<div class="card" id="qs" style="margin-top:12px"></div>
+<button id="sub" onclick="ask()">ثبت نهایی پاسخ‌ها</button>
+</div>
+
+<div id="s-res" class="card hide">
+<h2>پایان آزمون</h2>
+<div class="big" id="score"></div>
+<p id="detail" style="text-align:center"></p>
+<p class="small">این کد را کپی کنید و حتماً برای معلم (در ایتا/بله/تلگرام) بفرستید:</p>
+<input type="text" id="line" readonly>
+<button onclick="copyLine()">کپی نتیجه</button><p id="note" class="small"></p><button class="g" onclick="teacher()">پنل معلم</button>
+</div>
+
+<div id="s-pw" class="card hide"><h2>ورود معلم</h2><input type="password" id="tp" placeholder="رمز معلم"><button onclick="enter()">ورود</button><button class="g" onclick="location.reload()">بازگشت</button><p id="pwerr" style="color:#b00020"></p></div>
+
+<div id="s-teach" class="card hide">
+<h2>پنل معلم</h2>
+<div style="overflow-x:auto"><table id="tb"></table></div>
+<p class="small">کدهای ارسالی دانش‌آموزان را اینجا بچسبانید (هر کد در یک خط):</p><textarea id="paste" rows="4" style="width:100%;direction:ltr;padding:8px;border:1px solid var(--line);border-radius:8px"></textarea><button onclick="importCodes()">افزودن به جدول</button><br><button onclick="csv()">دانلود فایل اکسل (CSV)</button>
+<button class="g" onclick="clearAll()">پاک کردن نتایج</button><button class="g" onclick="resetDevice()">آزادکردن این دستگاه</button><p id="msg" class="small"></p>
+<button class="g" onclick="location.reload()">بازگشت</button>
+</div>
+
+</div>
+<script>
+window.onerror=function(m){var e=document.getElementById("jserr");e.style.display="block";e.textContent="Error: "+m};
+var TEACHER_PASS="1234";
+var TOTAL=20,MINUTES=20;
+// هر سؤال: [متن, گزینه درست, غلط۱, غلط۲, غلط۳] — با علامت ` کد بنویسید
+var BANK=[
+["انتخابگر کلاس در CSS با کدام نماد شروع می‌شود؟","`.`","`#`","`*`","`@`"],
+["انتخابگر id با کدام نماد شروع می‌شود؟","`#`","`.`","`&`","`%`"],
+["کدام انتخابگر همه عناصر صفحه را انتخاب می‌کند؟","`*`","`all`","`#`","`.`"],
+["یک id در یک صفحه چند بار باید استفاده شود؟","فقط یک بار","دو بار","هر تعداد","حداکثر پنج بار"],
+["انتخابگر <code>h1, p</code> چه چیزی را انتخاب می‌کند؟","هم h1 و هم p","فقط p داخل h1","فقط h1 داخل p","فقط p بعد از h1"],
+["انتخابگر <code>div p</code> کدام عناصر را انتخاب می‌کند؟","همه p های داخل div (فرزند و نوه)","فقط فرزندان مستقیم div","p بلافاصله بعد از div","همه p های هم‌سطح div"],
+["انتخابگر <code>div > p</code> کدام را انتخاب می‌کند؟","فقط p های فرزند مستقیم div","همه p های داخل div","p بعد از div","div های داخل p"],
+["انتخابگر <code>h1 + p</code> کدام را انتخاب می‌کند؟","p ای که بلافاصله بعد از h1 آمده","همه p های بعد از h1","p داخل h1","p قبل از h1"],
+["انتخابگر <code>h1 ~ p</code> کدام را انتخاب می‌کند؟","همه p های هم‌سطح که بعد از h1 هستند","فقط اولین p بعد از h1","p داخل h1","p قبل از h1"],
+["کدام انتخابگر بیشترین اولویت (specificity) را دارد؟","id","class","تگ","انتخابگر `*`"],
+["شبه‌کلاس <code>:hover</code> چه زمانی اعمال می‌شود؟","وقتی ماوس روی عنصر قرار گیرد","وقتی روی عنصر کلیک شود","وقتی صفحه بارگذاری شود","وقتی لینک بازدید شده باشد"],
+["<code>li:first-child</code> کدام را انتخاب می‌کند؟","li ای که اولین فرزند والدش است","همه li ها","آخرین li","li اول صفحه"],
+["<code>li:nth-child(2n)</code> کدام عناصر را انتخاب می‌کند؟","عناصر زوج","عناصر فرد","فقط دومی","دو عنصر اول"],
+["شبه‌کلاس <code>:focus</code> برای چه زمانی است؟","وقتی عنصر (مثل input) فعال و انتخاب شده","وقتی ماوس روی آن است","وقتی کلیک شده و رها شده","وقتی غیرفعال است"],
+["شبه‌کلاس <code>a:visited</code> برای چیست؟","لینک‌های بازدیدشده","لینک‌های جدید","لینک زیر ماوس","لینک غیرفعال"],
+["<code>input[type=\"text\"]</code> چه نوع انتخابگری است؟","انتخابگر ویژگی (attribute)","انتخابگر کلاس","انتخابگر ترکیبی","شبه‌کلاس"],
+["<code>a[href^=\"https\"]</code> کدام لینک‌ها را انتخاب می‌کند؟","href آنها با https شروع شود","href آنها با https تمام شود","href آنها شامل https باشد","href آنها دقیقاً https باشد"],
+["<code>a[href$=\".pdf\"]</code> کدام لینک‌ها را انتخاب می‌کند؟","href آنها به .pdf ختم شود","با .pdf شروع شود","شامل .pdf باشد","دقیقاً برابر .pdf باشد"],
+["<code>[class*=\"btn\"]</code> کدام را انتخاب می‌کند؟","class آنها شامل btn باشد","class دقیقاً btn","class با btn شروع","class با btn تمام"],
+["ترتیب لایه‌های box model از داخل به بیرون چیست؟","content، padding، border، margin","content، border، padding، margin","margin، border، padding، content","padding، content، margin، border"],
+["فاصله بین محتوا و حاشیه (border) چیست؟","padding","margin","gap","outline"],
+["فاصله بیرونی عنصر تا عناصر دیگر با کدام ویژگی تنظیم می‌شود؟","margin","padding","border","spacing"],
+["<code>box-sizing: border-box</code> چه می‌کند؟","padding و border را داخل width حساب می‌کند","margin را حذف می‌کند","border را پنهان می‌کند","عرض را دو برابر می‌کند"],
+["عنصری با <code>width:200px; padding:10px; border:5px solid</code> در حالت پیش‌فرض (content-box) چه عرض کلی دارد؟","230px","200px","215px","210px"],
+["برای وسط‌چین کردن افقی یک بلوک با عرض مشخص چه می‌نویسیم؟","`margin: 0 auto`","`padding: auto`","`text-align: auto`","`float: center`"],
+["<code>margin: 10px 20px</code> یعنی؟","بالا و پایین ۱۰ و چپ و راست ۲۰","بالا و پایین ۲۰ و چپ و راست ۱۰","فقط بالا ۱۰ و راست ۲۰","همه جهت‌ها ۳۰"],
+["مقدار پیش‌فرض display برای تگ div چیست؟","block","inline","flex","inline-block"],
+["مقدار پیش‌فرض display برای تگ span چیست؟","inline","block","flex","grid"],
+["کدام ویژگی روی عنصر inline اثر نمی‌کند؟","width و height","color","font-size","background"],
+["<code>display: inline-block</code> چه ویژگی دارد؟","کنار هم قرار می‌گیرد و width و height می‌پذیرد","کل خط را می‌گیرد","عنصر را پنهان می‌کند","فقط در flex کار می‌کند"],
+["تفاوت <code>display:none</code> با <code>visibility:hidden</code> چیست؟","در none فضای عنصر هم حذف می‌شود","هر دو دقیقاً یکسان‌اند","در hidden فضا حذف می‌شود","none فقط برای تصویر است"],
+["مقدار پیش‌فرض position چیست؟","static","relative","absolute","fixed"],
+["<code>position: relative</code> عنصر را نسبت به چه چیزی جابه‌جا می‌کند؟","جای اصلی خودش","پنجره مرورگر","body","نزدیک‌ترین عنصر flex"],
+["<code>position: absolute</code> نسبت به کدام عنصر مکان‌یابی می‌شود؟","نزدیک‌ترین والد غیر static","همیشه body","همیشه پنجره مرورگر","جای اصلی خودش"],
+["<code>position: fixed</code> عنصر را نسبت به چه چیزی ثابت می‌کند؟","پنجره مرورگر (viewport)","والد خودش","بالای صفحه","عنصر قبلی"],
+["ویژگی <code>z-index</code> چه کاری می‌کند؟","ترتیب روی هم قرار گرفتن عناصر را مشخص می‌کند","اندازه عنصر را تغییر می‌دهد","عنصر را می‌چرخاند","شفافیت را تنظیم می‌کند"],
+["برای فعال‌کردن فلکس‌باکس چه می‌نویسیم؟","`display: flex`","`flex: on`","`position: flex`","`layout: flex`"],
+["محور اصلی پیش‌فرض در flexbox کدام است؟","افقی (row)","عمودی (column)","مورب","هیچ‌کدام"],
+["ویژگی <code>justify-content</code> چینش را در کدام محور انجام می‌دهد؟","محور اصلی","محور متقاطع","هر دو محور","محور عمودی همیشه"],
+["ویژگی <code>align-items</code> چینش را در کدام محور انجام می‌دهد؟","محور متقاطع","محور اصلی","هر دو","هیچ‌کدام"],
+["برای اینکه آیتم‌های flex در صورت نبود جا به خط بعد بروند؟","`flex-wrap: wrap`","`flex-flow: stop`","`wrap: true`","`flex-break: line`"],
+["با <code>flex-direction: column</code> محور اصلی چه می‌شود؟","عمودی","افقی","مورب","تغییر نمی‌کند"],
+["ویژگی <code>gap</code> برای چیست؟","فاصله بین آیتم‌ها در flex و grid","فاصله از لبه صفحه","ضخامت border","فاصله بین حروف"],
+["برای فعال‌کردن گرید چه می‌نویسیم؟","`display: grid`","`grid: on`","`position: grid`","`display: table-grid`"],
+["<code>grid-template-columns: repeat(3, 1fr)</code> چه می‌سازد؟","سه ستون هم‌اندازه","سه ردیف هم‌اندازه","یک ستون سه برابر","سه ستون ثابت ۱ پیکسلی"],
+["واحد <code>fr</code> در گرید یعنی؟","سهمی از فضای باقی‌مانده","فریم","فونت نسبی","فاصله ریز"],
+["<code>grid-column: 1 / 3</code> یعنی؟","عنصر از خط ۱ تا خط ۳ ستون‌ها را پر کند","فقط ستون ۳","سه ستون از ستون ۱","ستون ۱ تقسیم بر ۳"],
+["<code>@media (max-width: 600px)</code> چه زمانی اعمال می‌شود؟","وقتی عرض صفحه ۶۰۰ پیکسل یا کمتر باشد","وقتی عرض ۶۰۰ یا بیشتر باشد","فقط در چاپ","فقط در موبایل واقعی"],
+["برای واکنش‌گرا بودن در موبایل کدام تگ لازم است؟","`<meta name=\"viewport\" ...>`","`<responsive>`","`<mobile>`","`<link rel=\"mobile\">`"],
+["در رویکرد mobile-first بیشتر از کدام شرط media استفاده می‌شود؟","`min-width`","`max-width`","`orientation`","`print`"],
+["برای اتصال فایل CSS خارجی کدام درست است؟","`<link rel=\"stylesheet\" href=\"style.css\">`","`<css src=\"style.css\">`","`<style href=\"style.css\">`","`<script href=\"style.css\">`"],
+["تگ مناسب برای بخش منوی ناوبری کدام است؟","`<nav>`","`<menu-bar>`","`<top>`","`<section-nav>`"],
+["ویژگی <code>alt</code> در تگ img برای چیست؟","متن جایگزین تصویر","اندازه تصویر","سایه تصویر","آدرس تصویر"],
+["تگ مناسب برای پاراگراف کدام است؟","`<p>`","`<para>`","`<text>`","`<pg>`"],
+["تگ رفتن به خط بعد کدام است؟","`<br>`","`<lb>`","`<nl>`","`<break>`"],
+["تگ لیست نامرتب کدام است؟","`<ul>`","`<ol>`","`<li>`","`<dl>`"],
+["تگ ردیف جدول کدام است؟","`<tr>`","`<td>`","`<th>`","`<row>`"],
+["تگ سلول عنوان جدول کدام است؟","`<th>`","`<td>`","`<tr>`","`<head>`"],
+["برای ادغام چند ستون در جدول از کدام ویژگی استفاده می‌شود؟","`colspan`","`rowspan`","`merge`","`span-col`"],
+["برای باز شدن لینک در تب جدید چه می‌نویسیم؟","`target=\"_blank\"`","`target=\"_self\"`","`new=\"tab\"`","`open=\"new\"`"],
+["برای فیلد رمز عبور کدام درست است؟","`<input type=\"password\">`","`<input type=\"hidden\">`","`<input type=\"secret\">`","`<password>`"],
+["ویژگی `placeholder` برای چیست؟","نمایش متن راهنما داخل input","تعیین نام input","اجباری‌کردن input","تعیین مقدار پیش‌فرض"],
+["اولین خط هر سند HTML5 چیست؟","`<!DOCTYPE html>`","`<html5>`","`<?html?>`","`<head>`"],
+["تگ `title` عنوان را کجا نشان می‌دهد؟","روی تب مرورگر","بالای صفحه به صورت h1","پایین صفحه","داخل منو"],
+["کدام تگ معنایی (semantic) برای پایین صفحه است؟","`<footer>`","`<bottom>`","`<end>`","`<div-bottom>`"],
+["کدام ویژگی رنگ متن را تغییر می‌دهد؟","`color`","`text-color`","`font-color`","`fg-color`"],
+["کدام ویژگی رنگ پس‌زمینه را تعیین می‌کند؟","`background-color`","`bgcolor`","`color-bg`","`back-color`"],
+["کدام ویژگی اندازه متن را تعیین می‌کند؟","`font-size`","`text-size`","`font-height`","`size`"],
+["برای وسط‌چین‌کردن متن چه می‌نویسیم؟","`text-align: center`","`align: center`","`font-align: middle`","`text-center: on`"],
+["برای حذف زیرخط لینک چه می‌نویسیم؟","`text-decoration: none`","`underline: none`","`link-style: none`","`text-style: plain`"],
+["ویژگی `border-radius` چه می‌کند؟","گوشه‌ها را گرد می‌کند","ضخامت border را زیاد می‌کند","رنگ border را عوض می‌کند","border را حذف می‌کند"],
+["سایه دور یک جعبه با کدام ویژگی ساخته می‌شود؟","`box-shadow`","`text-shadow`","`shadow-box`","`drop-box`"],
+["کدام مورد کامنت CSS است؟","`/* text */`","`// text`","`<!-- text -->`","`# text`"],
+["`!important` چه تأثیری دارد؟","اولویت آن خط را بالا می‌برد","آن خط را نادیده می‌گیرد","خطا ایجاد می‌کند","فقط برای id است"],
+["کدام ویژگی به‌طور پیش‌فرض از والد به فرزند به ارث می‌رسد؟","`color`","`margin`","`padding`","`border`"],
+["واحد `rem` نسبت به چه چیزی است؟","اندازه فونت عنصر ریشه (html)","اندازه فونت والد","عرض صفحه","ارتفاع صفحه"],
+["واحد `vh` یعنی؟","درصدی از ارتفاع viewport","درصدی از عرض viewport","ارتفاع والد","ارتفاع فونت"],
+["`opacity: 0.5` یعنی؟","عنصر نیمه‌شفاف است","عنصر نصف اندازه می‌شود","عنصر پنهان می‌شود","عنصر نصف می‌چرخد"],
+["`overflow: hidden` چه می‌کند؟","محتوای اضافی بیرون‌زده را پنهان می‌کند","اسکرول اضافه می‌کند","عنصر را حذف می‌کند","محتوا را کوچک می‌کند"],
+["`cursor: pointer` چه شکلی ایجاد می‌کند؟","نشانگر دست (مثل لینک)","نشانگر متن","نشانگر انتظار","پنهان‌کردن نشانگر"],
+["ویژگی `transition` برای چیست؟","تغییر نرم بین دو حالت","تغییر فونت","جابه‌جایی عنصر","حذف عنصر"],
+["ویژگی `font-family` برای چیست؟","انتخاب نوع قلم","انتخاب اندازه قلم","انتخاب ضخامت قلم","انتخاب رنگ قلم"],
+["برای راست‌چین‌کردن جهت نوشتار صفحه فارسی چه می‌نویسیم؟","`direction: rtl`","`text-dir: right`","`align: rtl`","`lang: rtl`"],
+["`line-height` چه چیزی را تنظیم می‌کند؟","فاصله بین خطوط متن","ارتفاع کل صفحه","فاصله حروف","ارتفاع تصویر"],
+["`letter-spacing` چه چیزی را تنظیم می‌کند؟","فاصله بین حروف","فاصله بین خطوط","فاصله بین کلمات","اندازه حروف"],
+["شبه‌عنصر `::before` برای چیست؟","افزودن محتوا قبل از محتوای عنصر","انتخاب عنصر قبلی","حذف عنصر","انتخاب والد"],
+["برای کار با `::before` کدام ویژگی لازم است؟","`content`","`text`","`display-text`","`insert`"],
+["انتخابگر `p:not(.a)` کدام را انتخاب می‌کند؟","p هایی که کلاس a ندارند","p هایی که کلاس a دارند","همه عناصر با کلاس a","هیچ‌چیز"],
+["`li:last-child` کدام را انتخاب می‌کند؟","li ای که آخرین فرزند والد است","اولین li","همه li ها","li دوم"],
+["`p::first-letter` کدام را انتخاب می‌کند؟","اولین حرف پاراگراف","اولین کلمه","اولین خط","آخرین حرف"],
+["شبه‌کلاس `:checked` برای کدام عنصر است؟","checkbox یا radio تیک‌خورده","هر input","button","select"],
+["شبه‌کلاس `:disabled` برای چیست؟","عناصر غیرفعال فرم","عناصر پنهان","عناصر انتخاب‌شده","لینک‌های شکسته"],
+["شبه‌کلاس `:active` چه زمانی اعمال می‌شود؟","لحظه کلیک روی عنصر","وقتی ماوس روی آن است","پس از بازدید","وقتی غیرفعال است"],
+["کدام روش افزودن CSS بیشترین اولویت را دارد؟","inline (style داخل تگ)","فایل خارجی","تگ style داخل head","همه برابرند"],
+["اگر دو قانون با اولویت برابر باشند، کدام اعمال می‌شود؟","قانونی که پایین‌تر نوشته شده","قانونی که بالاتر نوشته شده","هیچ‌کدام","قانون کوتاه‌تر"],
+["`flex-grow: 1` یعنی؟","آیتم از فضای خالی باقی‌مانده سهم بگیرد","آیتم کوچک شود","آیتم ثابت بماند","آیتم پنهان شود"],
+["ویژگی `align-self` برای چیست؟","چینش یک آیتم خاص در محور متقاطع","چینش همه آیتم‌ها","جهت محور اصلی","فاصله آیتم‌ها"],
+["`justify-content: space-between` چه می‌کند؟","اولین و آخرین آیتم به لبه‌ها می‌چسبند و فاصله بین بقیه مساوی می‌شود","همه آیتم‌ها وسط جمع می‌شوند","همه آیتم‌ها به راست می‌روند","فاصله اطراف آیتم‌ها صفر می‌شود"],
+["ویژگی `order` در flex برای چیست؟","تغییر ترتیب نمایش آیتم‌ها","تعداد آیتم‌ها","اندازه آیتم‌ها","جهت محور"],
+["برای وسط‌چین کامل یک آیتم در flex چه می‌نویسیم؟","`justify-content:center; align-items:center`","`margin:center`","`text-align:center`","`flex-center:both`"],
+["ویژگی `grid-template-rows` برای چیست؟","تعریف ردیف‌های گرید","تعریف ستون‌ها","فاصله ردیف‌ها","تعداد آیتم‌ها"],
+["تابع `minmax(100px, 1fr)` یعنی؟","حداقل ۱۰۰ پیکسل و حداکثر یک سهم","دقیقاً ۱۰۰ پیکسل","حداکثر ۱۰۰ پیکسل","حداقل یک سهم و حداکثر ۱۰۰"],
+["ویژگی `grid-template-areas` برای چیست؟","نام‌گذاری نواحی گرید","تعیین رنگ نواحی","تعیین فاصله نواحی","شمارش ستون‌ها"],
+["`repeat(auto-fit, minmax(200px,1fr))` معمولاً برای چیست؟","گرید واکنش‌گرا بدون media query","فقط سه ستون ثابت","حذف gap","ساخت فلکس"],
+["برای استفاده از top و left روی یک عنصر چه چیزی لازم است؟","position غیر از static","display:flex","float","overflow:hidden"],
+["`position: sticky` چه رفتاری دارد؟","تا رسیدن به آستانه عادی است، بعد می‌چسبد","همیشه ثابت است","از جریان صفحه خارج است","مثل static است"],
+["عنصر `position: absolute` نسبت به جریان صفحه چه وضعیتی دارد؟","از جریان عادی صفحه خارج می‌شود","در جریان می‌ماند","همیشه مخفی است","همیشه inline است"],
+["`@media print` برای چیست؟","استایل هنگام چاپ","استایل موبایل","استایل پروژکتور","استایل تاریک"],
+["`@media (min-width: 768px)` چه زمانی اعمال می‌شود؟","وقتی عرض ۷۶۸ یا بیشتر باشد","وقتی عرض کمتر از ۷۶۸ باشد","فقط در تبلت","فقط در چاپ"],
+["`outline` نسبت به `border` چه تفاوتی دارد؟","فضای عنصر را اشغال نمی‌کند","همیشه ضخیم‌تر است","فقط برای متن است","مثل margin عمل می‌کند"],
+["`padding: 5px 10px 15px 20px` به ترتیب چه جهت‌هایی است؟","بالا، راست، پایین، چپ","بالا، چپ، پایین، راست","چپ، راست، بالا، پایین","راست، چپ، بالا، پایین"],
+["برای واکنش‌گرا کردن تصویر کدام درست است؟","`max-width: 100%; height: auto`","`width: 1000px`","`float: left`","`display: none`"],
+["`width: 50%` نسبت به چه چیزی است؟","عرض عنصر والد","عرض صفحه همیشه","ارتفاع والد","عرض محتوا"],
+["معنی `* { box-sizing: border-box; }` چیست؟","برای همه عناصر padding و border داخل عرض حساب شود","فقط برای div","فقط برای img","border حذف شود"],
+["کدام مورد درباره margin collapse درست است؟","margin عمودی دو بلوک مجاور ادغام و بزرگ‌تر اعمال می‌شود","margin ها جمع می‌شوند","margin ها حذف می‌شوند","فقط در flex رخ می‌دهد"],
+["`object-fit: cover` برای چیست؟","پرکردن کادر تصویر با برش اضافه","کشیدن تصویر","کوچک‌کردن تصویر","پنهان‌کردن تصویر"]
+];
+
+var cur=[],student={},endAt=0,tick=null,done=false;
+function $(i){return document.getElementById(i)}
+function show(id){["s-start","s-quiz","s-res","s-teach","s-pw"].forEach(function(x){$(x).classList.add("hide")});$(id).classList.remove("hide");window.scrollTo(0,0)}
+function esc(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function fmt(t){
+  // قسمت‌های <code>…</code> حفظ می‌شوند، بقیه بین بک‌تیک
+  var parts=t.split(/(<code>.*?<\/code>)/);
+  return parts.map(function(p){
+    if(p.indexOf("<code>")===0){return "<code>"+esc(p.slice(6,-7))+"</code>"}
+    return esc(p).replace(/`([^`]+)`/g,"<code>$1</code>");
+  }).join("");
+}
+function fa(n){return Number(n).toLocaleString("fa-IR")}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+
+function start(){
+  var n=$("name").value.trim(),c=$("cls").value.trim();
+  if(!n||!c){$("err").textContent="نام و کلاس را وارد کنید.";return}
+  student={name:n,cls:c};try{localStorage.setItem("quizStart",JSON.stringify(student))}catch(e){}
+  var pick=shuffle(BANK).slice(0,Math.min(TOTAL,BANK.length));
+  cur=pick.map(function(q){
+    var opts=shuffle([0,1,2,3]);
+    return {q:q[0],opts:opts.map(function(i){return q[i+1]}),ans:opts.indexOf(0),sel:-1};
+  });
+  var h="";
+  cur.forEach(function(o,i){
+    h+='<div class="q"><p>'+fa(i+1)+". "+fmt(o.q)+"</p>";
+    o.opts.forEach(function(t,k){
+      h+='<label class="opt"><input type="radio" name="q'+i+'" onchange="cur['+i+'].sel='+k+'"> '+fmt(t)+"</label>";
+    });
+    h+="</div>";
+  });
+  $("qs").innerHTML=h;
+  $("who").textContent=n+" — "+c;
+  endAt=Date.now()+MINUTES*60000;done=false;
+  tick=setInterval(upd,500);upd();
+  show("s-quiz");
+}
+function upd(){
+  var r=Math.max(0,Math.round((endAt-Date.now())/1000));
+  var m=Math.floor(r/60),s=r%60;
+  $("timer").textContent=fa(m)+":"+(s<10?"۰":"")+fa(s);
+  $("timer").style.color=r<120?"#b00020":"";
+  if(r<=0)finish(true);
+}
+var armed=0;
+function ask(){
+  if(!armed){armed=1;$("sub").textContent="مطمئنید؟ برای ثبت نهایی دوباره بزنید";setTimeout(function(){armed=0;$("sub").textContent="ثبت نهایی پاسخ‌ها"},4000);return}
+  finish(true);
+}
+function finish(auto){
+  if(done)return;
+  done=true;clearInterval(tick);
+  var ok=cur.filter(function(o){return o.sel===o.ans}).length;
+  var sc=Math.round(ok*(10/cur.length)*100)/100;
+  var used=Math.min(MINUTES*60,Math.round((MINUTES*60000-(endAt-Date.now()))/1000));
+  var rec={name:student.name,cls:student.cls,ok:ok,n:cur.length,score:sc,sec:used,date:new Date().toLocaleString("fa-IR")};
+  rec.code=mk(rec);
+  var all=load();all.push(rec);
+  try{localStorage.setItem("quizResults",JSON.stringify(all));localStorage.setItem("quizMine",JSON.stringify(rec))}catch(e){}
+  showRes(rec,false);
+}
+function showRes(rec,again){
+  $("score").textContent=fa(rec.score)+" از "+fa(10);
+  $("detail").textContent=fa(rec.ok)+" پاسخ درست از "+fa(rec.n)+" سؤال";
+  $("line").value=rec.code;
+  $("note").textContent=again?"آزمون شما قبلاً روی این دستگاه ثبت شده و دوباره قابل شروع نیست.":"";
+  show("s-res");
+}
+function copyLine(){var l=$("line");l.select();try{document.execCommand("copy")}catch(e){}}
+function load(){try{return JSON.parse(localStorage.getItem("quizResults")||"[]")}catch(e){return[]}}
+function teacher(){show("s-pw")}
+function enter(){
+  if($("tp").value===TEACHER_PASS){$("tp").value="";$("pwerr").textContent="";render();show("s-teach")}
+  else $("pwerr").textContent="رمز اشتباه است."
+}
+function render(){
+  var all=load().sort(function(a,b){return b.score-a.score});
+  var h="<tr><th>ردیف</th><th>نام</th><th>کلاس</th><th>نمره</th><th>درست</th><th>زمان (دقیقه)</th><th>تاریخ</th></tr>";
+  all.forEach(function(r,i){
+    h+="<tr><td>"+fa(i+1)+"</td><td>"+esc(r.name)+"</td><td>"+esc(r.cls)+"</td><td>"+fa(r.score)+"</td><td>"+fa(r.ok)+"/"+fa(r.n)+"</td><td>"+fa(Math.ceil(r.sec/60))+"</td><td>"+esc(r.date)+"</td></tr>";
+  });
+  $("tb").innerHTML=h;
+}
+function chk(s){var h=7;for(var i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))%99991}return h}
+function mk(r){
+  var b=btoa(unescape(encodeURIComponent(JSON.stringify([r.name,r.cls,r.ok,r.n,r.score,r.sec,r.date]))));
+  return "MQ-"+b+"-"+chk(b+"quiz");
+}
+function parseCode(c){
+  var m=c.match(/^MQ-([A-Za-z0-9+\/=]+)-(\d+)$/);
+  if(!m||chk(m[1]+"quiz")!==Number(m[2]))return null;
+  try{var a=JSON.parse(decodeURIComponent(escape(atob(m[1]))));
+    return {name:a[0],cls:a[1],ok:a[2],n:a[3],score:a[4],sec:a[5],date:a[6],code:c}}catch(e){return null}
+}
+function importCodes(){
+  var list=$("paste").value.match(/MQ-[A-Za-z0-9+\/=]+-\d+/g)||[];
+  var all=load(),have={},add=0,bad=0;
+  all.forEach(function(r){if(r.code)have[r.code]=1});
+  list.forEach(function(c){
+    if(have[c])return;
+    var r=parseCode(c);
+    if(r){all.push(r);have[c]=1;add++}else bad++;
+  });
+  try{localStorage.setItem("quizResults",JSON.stringify(all))}catch(e){}
+  $("paste").value="";render();
+  $("msg").textContent=fa(add)+" نتیجه اضافه شد"+(bad?" و "+fa(bad)+" کد نامعتبر بود":"")+".";
+}
+function csv(){
+  var all=load();
+  var rows=[["نام","کلاس","نمره از 10","تعداد درست","تعداد کل","زمان (ثانیه)","تاریخ"]];
+  all.forEach(function(r){rows.push([r.name,r.cls,r.score,r.ok,r.n,r.sec,r.date])});
+  var t="\uFEFF"+rows.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"'}).join(",")}).join("\n");
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([t],{type:"text/csv;charset=utf-8"}));
+  a.download="quiz-results.csv";a.click();
+}
+var clr=0;
+function clearAll(){
+  if(!clr){clr=1;$("msg").textContent="برای پاک‌کردن نتایج دوباره دکمه را بزنید.";setTimeout(function(){clr=0},4000);return}
+  clr=0;try{localStorage.removeItem("quizResults")}catch(e){}render();$("msg").textContent="پاک شد."
+}
+function resetDevice(){
+  try{localStorage.removeItem("quizMine");localStorage.removeItem("quizStart")}catch(e){}
+  $("msg").textContent="این دستگاه آزاد شد و آزمون دوباره قابل شروع است."
+}
+(function(){
+  var m=null,st=null;
+  try{m=JSON.parse(localStorage.getItem("quizMine")||"null");st=JSON.parse(localStorage.getItem("quizStart")||"null")}catch(e){}
+  if(!m&&st){
+    m={name:st.name,cls:st.cls,ok:0,n:TOTAL,score:0,sec:MINUTES*60,date:new Date().toLocaleString("fa-IR")};
+    m.code=mk(m);
+    var all=load();all.push(m);
+    try{localStorage.setItem("quizResults",JSON.stringify(all));localStorage.setItem("quizMine",JSON.stringify(m))}catch(e){}
+  }
+  if(m)showRes(m,true);
+})();
+</script>
+</body>
+</html>
